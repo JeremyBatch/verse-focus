@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Verse Focus</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Verse Focus">
+<meta name="theme-color" content="#14110f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<style>
+:root{--bg:#14110f;--bg2:#221d19;--ink:#f1e9dc;--mute:#a69a89;--line:#352e28;--accent:#d24a3e;--sheet:#1a1613;
+ --serif:ui-serif,"New York","Iowan Old Style",Georgia,serif;--sans:-apple-system,system-ui,"SF Pro Text",Helvetica,Arial,sans-serif;--vfont:var(--serif)}
+:root[data-theme=light]{--bg:#f6f0e4;--bg2:#ebe2d1;--ink:#1f1a15;--mute:#6d6253;--line:#dacfbb;--accent:#b5342b;--sheet:#fbf7ef}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* feed */
+#feed{position:fixed;inset:0;overflow:hidden;touch-action:none}
+#track{position:absolute;inset:0;will-change:transform}
+.slide{position:absolute;inset:0;display:flex;align-items:center;padding:calc(env(safe-area-inset-top) + 76px) 78px calc(env(safe-area-inset-bottom) + 64px) 26px}
+.vwrap{width:100%;max-width:640px;margin:0 auto}
+.ref{font:650 14px/1 var(--sans);color:var(--accent);margin-bottom:18px;letter-spacing:.01em}
+.vt{margin:0;font-family:var(--vfont);line-height:1.42;font-weight:400;text-wrap:pretty}
+.vt.bio{color:color-mix(in srgb,var(--ink) 80%,var(--bg))}
+.vt.bio b{font-weight:760;color:var(--ink)}
+.bl{display:inline-block;height:.95em;border-bottom:2px solid var(--mute);vertical-align:-.12em;margin:0 .04em}
+.peekhint{margin-top:16px;font:500 13px var(--sans);color:var(--mute)}
+.end{font:500 15px var(--sans);color:var(--mute);text-align:center;width:100%}
+
+/* chrome */
+#top{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 6px) 10px 18px 12px;background:linear-gradient(var(--bg) 60%,transparent);pointer-events:none}
+#top button{pointer-events:auto}
+#refbtn{display:flex;align-items:center;gap:4px;height:40px;padding:0 12px 0 14px;border-radius:999px;background:var(--bg2);font:700 17px var(--sans);max-width:62vw}
+#refbtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#refbtn svg{width:18px;height:18px;flex:none}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none}
+.grow{flex:1}
+#rail{position:fixed;z-index:5;right:max(8px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 72px);display:flex;flex-direction:column;gap:14px}
+.rb{display:flex;flex-direction:column;align-items:center;gap:3px;width:58px;font:600 11px var(--sans);color:var(--mute)}
+.rb i{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);transition:transform .15s}
+.rb:active i{transform:scale(.9)}
+.rb.on i{color:var(--accent)}
+.rb.on svg.heart{fill:var(--accent)}
+#foot{position:fixed;z-index:4;left:26px;right:78px;bottom:calc(env(safe-area-inset-bottom) + 20px);pointer-events:none;display:flex;align-items:center;gap:12px;font:500 12px var(--sans);color:var(--mute)}
+#count{white-space:nowrap}
+#bar{flex:1;height:3px;border-radius:3px;background:var(--line);overflow:hidden}
+#fill{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.burst{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;pointer-events:none;z-index:30;color:var(--accent);animation:pop .8s ease forwards}
+.burst svg{width:100%;height:100%;fill:currentColor;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
+@keyframes pop{0%{transform:scale(.3);opacity:0}15%{transform:scale(1.15);opacity:1}30%{transform:scale(.95)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-40px) scale(1.05)}}
+
+/* loading */
+#loading{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px;text-align:center}
+#loading img{width:84px;height:84px;border-radius:20px}
+#loading h1{margin:0;font:700 28px var(--serif)}
+#lmsg{color:var(--mute);font-size:15px;max-width:300px}
+</style>
+</head>
+<body>
+<div id="loading">
+  <img src="icon-512.png" alt="">
+  <h1>Verse Focus</h1>
+  <div id="lmsg">Opening the King James Bible…</div>
+  <button id="lretry" class="btn" hidden>Try again</button>
+</div>
+
+<div id="feed"><div id="track"></div></div>
+
+<header id="top">
+  <button id="exitpl" class="ib" hidden aria-label="Back to the Bible"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button id="refbtn" aria-label="Choose book and chapter"><span id="reflabel">Genesis 1</span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  <span class="grow"></span>
+  <button id="bPls" class="ib" aria-label="Playlists"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h12M4 11h12M4 16h8"/><circle cx="18" cy="17" r="2.5"/><path d="M20.5 17V8.5"/></svg></button>
+  <button id="bSet" class="ib" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+</header>
+
+<nav id="rail" hidden>
+  <button class="rb" id="bHeart" aria-label="Save to Favorites"><i><svg class="i heart" viewBox="0 0 24 24"><path d="M12 20.3s-7.6-4.6-9.3-9.3C1.5 7.7 3.7 4.4 7.1 4.4c2 0 3.7 1.1 4.9 2.8 1.2-1.7 2.9-2.8 4.9-2.8 3.4 0 5.6 3.3 4.4 6.6-1.7 4.7-9.3 9.3-9.3 9.3z"/></svg></i>Save</button>
+  <button class="rb" id="bAdd" aria-label="Add to a playlist"><i><svg class="i" viewBox="0 0 24 24"><path d="M4 6h11M4 11h11M4 16h6M17.5 13v8M13.5 17h8"/></svg></i>Playlist</button>
+  <button class="rb" id="bMem" aria-label="Memorize mode"><i><svg class="i" viewBox="0 0 24 24"><path d="M12 4.5l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 9.8l5-.7z"/></svg></i>Memorize</button>
+  <button class="rb" id="bShare" aria-label="Share verse"><i><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg></i>Share</button>
+</nav>
+
+<div id="foot" hidden><span id="count"></span><span id="bar"><i id="fill"></i></span></div>
+
+<style>
+/* sheets */
+.sheet{position:fixed;inset:0;z-index:20;background:var(--sheet);display:flex;flex-direction:column;transform:translateY(103%);transition:transform .32s cubic-bezier(.22,.8,.24,1);padding-top:env(safe-area-inset-top);visibility:hidden}
+.sheet.open{transform:none;visibility:visible}
+.sheet.half{top:auto;max-height:80%;border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.35);padding-top:0}
+#scrim{position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:opacity .25s}
+#scrim.on{opacity:1;pointer-events:auto}
+.sh{display:flex;align-items:center;gap:2px;padding:8px 6px 8px 8px;border-bottom:1px solid var(--line);flex:none}
+.sh h2{flex:1;margin:0 0 0 8px;font:700 19px var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 16px calc(env(safe-area-inset-bottom) + 28px)}
+.srch{padding:10px 16px 0;flex:none}
+input[type=text],input[type=search]{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;font:16px var(--sans);-webkit-user-select:text;user-select:text;outline:none}
+input:focus{border-color:var(--accent)}
+.sb h3{font:650 13px var(--sans);color:var(--mute);margin:18px 0 4px}
+.bkn{width:100%;display:flex;justify-content:space-between;align-items:center;padding:13px 2px;font-size:17px;border-bottom:1px solid var(--line);text-align:left}
+.bk.open .bkn{color:var(--accent);font-weight:650;border-bottom-color:transparent}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:8px;padding:6px 0 16px}
+.bk.open .grid{border-bottom:1px solid var(--line)}
+.grid button{height:50px;border-radius:12px;background:var(--bg2);font:600 16px var(--sans)}
+.grid button.sel{background:var(--accent);color:#fff}
+.grid button.here{box-shadow:inset 0 0 0 2px var(--accent)}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.link{color:var(--accent);font-weight:600;padding:8px 0}
+.btn{height:46px;padding:0 16px;border-radius:12px;background:var(--accent);color:#fff;font-weight:650;white-space:nowrap}
+.btn.ghost{background:var(--bg2);color:var(--ink)}
+.btn.danger{color:var(--accent)}
+.btn.wide{width:100%;margin:8px 0 14px}
+.btn:disabled{opacity:.4}
+.stick{position:sticky;bottom:0;padding-top:8px;background:linear-gradient(transparent,var(--sheet) 30%)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
+.acts .btn{flex:1}
+.card{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;border-radius:16px;background:var(--bg2);margin-bottom:10px;cursor:pointer}
+.nm{font-weight:650;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mute{color:var(--mute);font-size:14px}
+.play{width:46px;height:46px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
+.play svg{width:20px;height:20px;fill:#fff;stroke:none}
+.vl{list-style:none;margin:6px 0 0;padding:0}
+.vl li{display:flex;gap:4px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.vtap{text-align:left;display:block;flex:1;padding:4px 0}
+.vtap b{display:block;font-size:15px;font-weight:650}
+.vtap span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mute);font:15px/1.4 var(--vfont)}
+.mv{display:flex;flex:none}
+.mv button{width:34px;height:44px;color:var(--mute);display:grid;place-items:center}
+.mv svg{width:18px;height:18px}
+.empty{color:var(--mute);text-align:center;padding:28px 12px;line-height:1.55}
+.row{width:100%;display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid var(--line);text-align:left;font-size:17px}
+.chk{width:24px;height:24px;border-radius:7px;border:2px solid var(--mute);flex:none;display:grid;place-items:center}
+.chk.on{background:var(--accent);border-color:var(--accent)}
+.chk.on::after{content:"";width:10px;height:5px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:translateY(-1px) rotate(-45deg)}
+.inl{display:flex;gap:8px;margin-top:14px}
+.set{padding:16px 0;border-bottom:1px solid var(--line)}
+.set .lb{display:flex;justify-content:space-between;font-weight:650;margin-bottom:10px}
+.seg{display:flex;background:var(--bg2);border-radius:12px;padding:3px}
+.seg button{flex:1;height:38px;border-radius:9px;font-size:15px}
+.seg button.on{background:var(--bg);box-shadow:0 1px 4px rgba(0,0,0,.22);font-weight:650}
+.demo{font-family:var(--vfont);font-size:21px;line-height:1.4;margin-top:14px}
+input[type=range]{width:100%;accent-color:var(--accent);height:30px}
+.about{color:var(--mute);font-size:14px;line-height:1.55}
+#dlg{position:fixed;inset:0;z-index:40;display:none;place-items:center;background:rgba(0,0,0,.45);padding:24px}
+#dlg.on{display:grid}
+#dlgF{width:100%;max-width:360px;background:var(--sheet);border-radius:18px;padding:20px}
+#dlgT{margin:0 0 14px;font:650 18px var(--sans)}
+.dbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 64px);transform:translate(-50%,16px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font:600 14px var(--sans);opacity:0;transition:.25s;z-index:45;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+
+<div id="scrim"></div>
+
+<section id="picker" class="sheet" aria-hidden="true">
+  <header class="sh">
+    <button class="ib" id="pkBack" hidden aria-label="Back to books"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2 id="pkTitle">Books</h2>
+    <button class="ib" data-close="#picker" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="srch" id="pkSearch"><input id="pkQ" type="search" placeholder="Find a book" autocomplete="off" autocorrect="off"></div>
+  <div class="sb" id="pkBody"></div>
+</section>
+
+<section id="pls" class="sheet" aria-hidden="true">
+  <header class="sh">
+    <button class="ib" id="plBack" hidden aria-label="All playlists"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2 id="plTitle">Playlists</h2>
+    <button class="ib" data-close="#pls" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="sb" id="plBody"></div>
+</section>
+
+<section id="settings" class="sheet" aria-hidden="true">
+  <header class="sh">
+    <h2>Settings</h2>
+    <button class="ib" data-close="#settings" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="sb">
+    <div class="set"><div class="lb">Focus bolding</div>
+      <div class="seg" data-set="bio"><button data-v="off">Off</button><button data-v="light">Light</button><button data-v="med">Medium</button><button data-v="strong">Strong</button></div>
+      <p class="demo" id="demo"></p></div>
+    <div class="set"><div class="lb">Text size <span class="mute" id="scaleLbl"></span></div>
+      <input type="range" id="scale" min="0.8" max="1.35" step="0.05" aria-label="Text size"></div>
+    <div class="set"><div class="lb">Typeface</div>
+      <div class="seg" data-set="font"><button data-v="serif">Serif</button><button data-v="sans">Sans</button></div></div>
+    <div class="set"><div class="lb">Appearance</div>
+      <div class="seg" data-set="theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+    <div class="set"><div class="lb">Memorize mode</div>
+      <div class="seg" data-set="mem"><button data-v="0">Off</button><button data-v="1">First letters</button><button data-v="2">Blanks</button></div></div>
+    <div class="set"><div class="lb">Back up playlists</div>
+      <div class="acts"><button class="btn ghost" id="expBtn">Export</button><button class="btn ghost" id="impBtn">Import</button></div>
+      <input type="file" id="impF" accept=".json,application/json" hidden></div>
+    <div class="set about">
+      <p><b>Gestures.</b> Swipe up for the next verse, down for the previous one. Double-tap a verse to save it to Favorites. Press and hold to add it to a playlist. In memorize mode, tap the verse to peek.</p>
+      <p>Text: King James Version (public domain). Focus bolding is a homemade approximation of fixation-point reading, not affiliated with Bionic Reading®.</p>
+    </div>
+  </div>
+</section>
+
+<section id="addto" class="sheet half" aria-hidden="true">
+  <header class="sh">
+    <h2>Add <span id="atRef"></span></h2>
+    <button class="ib" data-close="#addto" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="sb">
+    <div id="atList"></div>
+    <form id="atNew" class="inl"><input type="text" id="atName" placeholder="New playlist name" maxlength="60" autocomplete="off"><button class="btn">Create</button></form>
+  </div>
+</section>
+
+<div id="dlg"><form id="dlgF"><h3 id="dlgT"></h3><input type="text" id="dlgI" maxlength="60" autocomplete="off"><div class="dbtns"><button type="button" class="btn ghost" id="dlgC">Cancel</button><button class="btn" id="dlgOk">Save</button></div></form></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const BOOKS=["Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judges","Ruth","1 Samuel","2 Samuel","1 Kings","2 Kings","1 Chronicles","2 Chronicles","Ezra","Nehemiah","Esther","Job","Psalms","Proverbs","Ecclesiastes","Song of Solomon","Isaiah","Jeremiah","Lamentations","Ezekiel","Daniel","Hosea","Joel","Amos","Obadiah","Jonah","Micah","Nahum","Habakkuk","Zephaniah","Haggai","Zechariah","Malachi","Matthew","Mark","Luke","John","Acts","Romans","1 Corinthians","2 Corinthians","Galatians","Ephesians","Philippians","Colossians","1 Thessalonians","2 Thessalonians","1 Timothy","2 Timothy","Titus","Philemon","Hebrews","James","1 Peter","2 Peter","1 John","2 John","3 John","Jude","Revelation"];
+const SOURCES=["kjv.json","https://cdn.jsdelivr.net/gh/thiagobodruk/bible@master/json/en_kjv.json","https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_kjv.json"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k,d){try{const v=localStorage.getItem("vf."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("vf."+k,JSON.stringify(v))}catch(e){}}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const HEART='<svg viewBox="0 0 24 24"><path d="M12 20.3s-7.6-4.6-9.3-9.3C1.5 7.7 3.7 4.4 7.1 4.4c2 0 3.7 1.1 4.9 2.8 1.2-1.7 2.9-2.8 4.9-2.8 3.4 0 5.6 3.3 4.4 6.6-1.7 4.7-9.3 9.3-9.3 9.3z"/></svg>';
+const SVG=p=>`<svg class="i" viewBox="0 0 24 24"><path d="${p}"/></svg>`;
+
+let S=Object.assign({theme:"auto",bio:"med",font:"serif",scale:1,mem:0},store.get("settings",{}));
+let PL=store.get("playlists",[]);
+let text=[],vb,vc,vv,chStart=[],chLen=[],TOTAL=0;
+let feed={kind:"bible"},cur=0,peek=-1;
+
+/* ---------- data ---------- */
+async function readBody(res){
+  if(!res.body||!res.body.getReader)return res.text();
+  const rd=res.body.getReader(),parts=[];let n=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;
+    if(n>300000)$("#lmsg").textContent=`Downloading the King James Bible… ${(n/1048576).toFixed(1)} MB`;}
+  const all=new Uint8Array(n);let o=0;for(const p of parts){all.set(p,o);o+=p.length}
+  return new TextDecoder().decode(all);
+}
+const clean=s=>String(s).replace(/[{}]/g,"").replace(/\s+/g," ").trim();
+function build(data){
+  const t=[],B=[],C=[],V=[];
+  data.forEach((bk,b)=>{chStart[b]=[];chLen[b]=[];
+    bk.chapters.forEach((ch,c)=>{chStart[b][c]=t.length;chLen[b][c]=ch.length;
+      ch.forEach((s,v)=>{t.push(clean(s));B.push(b);C.push(c);V.push(v)})})});
+  text=t;vb=Uint8Array.from(B);vc=Uint8Array.from(C);vv=Uint16Array.from(V);TOTAL=t.length;
+}
+async function load(){
+  for(const url of SOURCES){
+    try{const res=await fetch(url);if(!res.ok)continue;
+      const data=JSON.parse((await readBody(res)).replace(/^﻿/,""));
+      if(Array.isArray(data)&&data.length===66&&data[0].chapters){build(data);return true}
+    }catch(e){}
+  }
+  return false;
+}
+const keyOf=g=>`${vb[g]+1}.${vc[g]+1}.${vv[g]+1}`;
+const refOf=g=>`${BOOKS[vb[g]]} ${vc[g]+1}:${vv[g]+1}`;
+function idxOf(k){const[b,c,v]=String(k).split(".").map(Number);const s=chStart[b-1]&&chStart[b-1][c-1];
+  return s==null||!(v>=1&&v<=chLen[b-1][c-1])?-1:s+v-1}
+
+/* ---------- text formatting ---------- */
+const WR=/[A-Za-z]+(?:['’][A-Za-z]+)*/g;
+function mapWords(t,fn){let out="",last=0;t.replace(WR,(w,off)=>{out+=esc(t.slice(last,off))+fn(w);last=off+w.length;return w});return out+esc(t.slice(last))}
+const FRAC={light:.3,med:.45,strong:.6};
+function boldN(n){if(n<=3)return 1;return Math.min(n-1,Math.max(1,Math.round(n*FRAC[S.bio])))}
+const bionic=t=>mapWords(t,w=>{const n=boldN(w.replace(/['’]/g,"").length);return`<b>${w.slice(0,n)}</b>${w.slice(n)}`});
+function fmt(t,peeking){
+  if(S.mem==1&&!peeking)return mapWords(t,w=>esc(w[0]));
+  if(S.mem==2&&!peeking)return mapWords(t,w=>`<span class="bl" style="width:${(w.length*.52).toFixed(2)}em"></span>`);
+  return S.bio==="off"?esc(t):bionic(t);
+}
+
+/* ---------- feed ---------- */
+const flen=()=>feed.kind==="bible"?TOTAL:feed.items.length;
+const gAt=i=>feed.kind==="bible"?i:feed.items[i];
+const feedEl=$("#feed"),track=$("#track"),slides=[];
+for(let k=-2;k<=2;k++){const d=document.createElement("div");d.className="slide";d.style.transform=`translateY(${k*100}%)`;track.appendChild(d);slides.push(d)}
+let H=feedEl.clientHeight;
+function fit(el,len){
+  const p=el.querySelector(".vt");if(!p)return;
+  let sz=(len<60?36:len<120?31:len<200?27:len<320?24:21)*S.scale*(innerWidth>700?1.15:1);
+  p.style.fontSize=sz+"px";
+  const cs=getComputedStyle(el),avail=el.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-8;
+  let n=0;while(el.firstChild.scrollHeight>avail&&sz>13&&n++<40){sz-=1;p.style.fontSize=sz+"px"}
+}
+function render(){
+  slides.forEach((el,j)=>{
+    const i=cur+j-2;
+    if(i<0||i>=flen()){el.innerHTML=i===flen()&&feed.kind!=="bible"?'<div class="end">End of playlist</div>':"";return}
+    const g=gAt(i),pk=peek===i,bio=S.bio!=="off"&&(!S.mem||pk);
+    el.innerHTML=`<div class="vwrap"><div class="ref">${esc(refOf(g))}</div><p class="vt${bio?" bio":""}">${fmt(text[g],pk)}</p>${S.mem?`<div class="peekhint">${pk?"Tap to hide":"Tap to peek"}</div>`:""}</div>`;
+    fit(el,text[g].length);
+  });
+  chrome();
+}
+function chrome(){
+  if(!TOTAL)return;
+  const g=gAt(cur);
+  if(feed.kind==="bible"){
+    const n=chLen[vb[g]][vc[g]];
+    $("#reflabel").textContent=`${BOOKS[vb[g]]} ${vc[g]+1}`;
+    $("#count").textContent=`Verse ${vv[g]+1} of ${n}`;$("#fill").style.width=((vv[g]+1)/n*100)+"%";
+    $("#exitpl").hidden=true;
+  }else{
+    $("#reflabel").textContent=feed.title;
+    $("#count").textContent=`${cur+1} of ${flen()}`;$("#fill").style.width=((cur+1)/flen()*100)+"%";
+    $("#exitpl").hidden=false;
+  }
+  $("#bHeart").classList.toggle("on",inFav(keyOf(g)));
+  $("#bMem").classList.toggle("on",S.mem>0);
+}
+function savePos(){if(feed.kind==="bible")store.set("pos",keyOf(cur))}
+let anim=false;
+function go(d){
+  if(anim)return;anim=true;peek=-1;
+  track.style.transition="transform .3s cubic-bezier(.22,.8,.24,1)";
+  track.style.transform=`translate3d(0,${-d*H}px,0)`;
+  let done=false;const fin=()=>{if(done)return;done=true;
+    track.style.transition="none";cur+=d;track.style.transform="translate3d(0,0,0)";render();savePos();anim=false};
+  track.addEventListener("transitionend",fin,{once:true});setTimeout(fin,380);
+}
+function snap(){track.style.transition="transform .25s ease";track.style.transform="translate3d(0,0,0)"}
+function jump(i){cur=Math.max(0,Math.min(flen()-1,i));peek=-1;track.style.transition="none";track.style.transform="none";render();savePos()}
+
+/* gestures */
+let drag=null,lpTimer=null,lastTap=0,tapTimer=null;
+feedEl.addEventListener("pointerdown",e=>{
+  if(anim||e.button>0||!TOTAL)return;
+  try{feedEl.setPointerCapture(e.pointerId)}catch(_){}
+  drag={y0:e.clientY,x0:e.clientX,dy:0,moved:false,lp:false,s:[[e.clientY,e.timeStamp]]};
+  track.style.transition="none";
+  clearTimeout(lpTimer);lpTimer=setTimeout(()=>{if(drag&&!drag.moved){drag.lp=true;openAddTo()}},520);
+});
+feedEl.addEventListener("pointermove",e=>{
+  if(!drag||drag.lp)return;
+  let dy=e.clientY-drag.y0;
+  if(!drag.moved&&Math.hypot(dy,e.clientX-drag.x0)>9){drag.moved=true;clearTimeout(lpTimer)}
+  if(!drag.moved)return;
+  if((cur===0&&dy>0)||(cur>=flen()-1&&dy<0))dy*=.3;
+  drag.dy=dy;drag.s.push([e.clientY,e.timeStamp]);if(drag.s.length>5)drag.s.shift();
+  track.style.transform=`translate3d(0,${dy}px,0)`;
+});
+feedEl.addEventListener("pointerup",e=>{
+  clearTimeout(lpTimer);if(!drag)return;const d=drag;drag=null;
+  if(d.lp)return;
+  if(!d.moved){tap(e);return}
+  const a=d.s[0],b=d.s[d.s.length-1],v=(b[0]-a[0])/Math.max(1,b[1]-a[1]),th=H*.16;
+  if(d.dy<0&&(d.dy<-th||v<-.3)&&cur<flen()-1)go(1);
+  else if(d.dy>0&&(d.dy>th||v>.3)&&cur>0)go(-1);
+  else snap();
+});
+feedEl.addEventListener("pointercancel",()=>{clearTimeout(lpTimer);drag=null;snap()});
+feedEl.addEventListener("contextmenu",e=>e.preventDefault());
+function tap(e){
+  const now=e.timeStamp;
+  if(now-lastTap<320){clearTimeout(tapTimer);lastTap=0;burst(e.clientX,e.clientY);return}
+  lastTap=now;
+  tapTimer=setTimeout(()=>{if(S.mem){peek=peek===cur?-1:cur;render()}},320);
+}
+let wheelLock=0;
+feedEl.addEventListener("wheel",e=>{e.preventDefault();
+  if(anim||Date.now()<wheelLock||Math.abs(e.deltaY)<18)return;
+  const d=e.deltaY>0?1:-1;if(cur+d<0||cur+d>=flen())return;wheelLock=Date.now()+450;go(d)},{passive:false});
+addEventListener("keydown",e=>{
+  if(openS.length||$("#dlg").classList.contains("on")||!TOTAL)return;
+  if(["ArrowDown","PageDown"," ","j"].includes(e.key)&&cur<flen()-1){e.preventDefault();go(1)}
+  if(["ArrowUp","PageUp","k"].includes(e.key)&&cur>0){e.preventDefault();go(-1)}
+});
+addEventListener("resize",()=>{H=feedEl.clientHeight;if(TOTAL)render()});
+
+/* ---------- favorites & playlists ---------- */
+const savePL=()=>store.set("playlists",PL);
+function favList(){let f=PL.find(p=>p.fav);if(!f){f={id:uid(),name:"Favorites",fav:true,keys:[]};PL.unshift(f);savePL()}return f}
+const inFav=k=>PL.some(p=>p.fav&&p.keys.includes(k));
+function toggleFav(){const k=keyOf(gAt(cur)),f=favList(),i=f.keys.indexOf(k);
+  if(i>=0)f.keys.splice(i,1);else f.keys.push(k);savePL();chrome();toast(i>=0?"Removed from Favorites":"Saved to Favorites")}
+function burst(x,y){
+  const k=keyOf(gAt(cur)),f=favList();if(!f.keys.includes(k)){f.keys.push(k);savePL();chrome()}
+  const h=document.createElement("div");h.className="burst";h.style.left=x+"px";h.style.top=y+"px";h.innerHTML=HEART;
+  document.body.appendChild(h);setTimeout(()=>h.remove(),850);
+}
+function openAddTo(){const g=gAt(cur);$("#atRef").textContent=refOf(g);drawAddTo();openSheet("#addto")}
+function drawAddTo(){
+  const k=keyOf(gAt(cur));
+  $("#atList").innerHTML=PL.length?PL.map(p=>`<button class="row" data-id="${esc(p.id)}"><span class="chk${p.keys.includes(k)?" on":""}"></span><span class="grow">${esc(p.name)}</span><span class="mute">${p.keys.length}</span></button>`).join("")
+    :'<p class="empty">No playlists yet. Name your first one below, like “Peace” or “Armor of God”.</p>';
+}
+$("#atList").onclick=e=>{const b=e.target.closest("[data-id]");if(!b)return;const k=keyOf(gAt(cur)),p=PL.find(x=>x.id===b.dataset.id);
+  const i=p.keys.indexOf(k);if(i>=0)p.keys.splice(i,1);else p.keys.push(k);savePL();drawAddTo();chrome()};
+$("#atNew").onsubmit=e=>{e.preventDefault();const n=$("#atName").value.trim();if(!n)return;
+  PL.push({id:uid(),name:n,keys:[keyOf(gAt(cur))]});savePL();$("#atName").value="";$("#atName").blur();drawAddTo();toast(`Added to ${n}`)};
+
+let plView=null;
+function openPlaylists(id){plView=id||null;drawPL();openSheet("#pls")}
+const I={up:"M12 19V5M6 11l6-6 6 6",dn:"M12 5v14M6 13l6 6 6-6",x:"M6 6l12 12M18 6L6 18"};
+function drawPL(){
+  const body=$("#plBody");
+  if(!plView){
+    $("#plTitle").textContent="Playlists";$("#plBack").hidden=true;
+    body.innerHTML=`<button class="btn wide" data-a="new">New playlist</button>`+(PL.length?PL.map(p=>`<div class="card" data-open="${esc(p.id)}"><div class="grow"><div class="nm">${esc(p.name)}</div><div class="mute">${p.keys.length} verse${p.keys.length==1?"":"s"}</div></div><button class="play" data-play="${esc(p.id)}" aria-label="Play ${esc(p.name)}"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button></div>`).join("")
+      :'<p class="empty">Playlists keep verses together by theme, for a study, or to memorize.<br><br>Tap “Playlist” beside any verse, or double-tap a verse to save it to Favorites.</p>');
+    return;
+  }
+  const p=PL.find(x=>x.id===plView);if(!p){plView=null;return drawPL()}
+  $("#plTitle").textContent=p.name;$("#plBack").hidden=false;
+  body.innerHTML=`<div class="acts"><button class="btn" data-a="play">Play</button><button class="btn" data-a="shuffle">Shuffle</button><button class="btn" data-a="practice">Practice</button></div>
+  <div class="acts"><button class="btn ghost" data-a="add">Add verses</button><button class="btn ghost" data-a="rename">Rename</button>${p.fav?"":'<button class="btn ghost danger" data-a="del">Delete</button>'}</div>`+
+  (p.keys.length?'<ol class="vl">'+p.keys.map((k,j)=>{const g=idxOf(k);return`<li><button class="vtap" data-go="${j}"><b>${g<0?esc(k):esc(refOf(g))}</b><span>${g<0?"":esc(text[g])}</span></button><span class="mv"><button data-up="${j}" aria-label="Move up"${j?"":" disabled"}>${SVG(I.up)}</button><button data-dn="${j}" aria-label="Move down"${j<p.keys.length-1?"":" disabled"}>${SVG(I.dn)}</button><button data-rm="${j}" aria-label="Remove">${SVG(I.x)}</button></span></li>`}).join("")+"</ol>"
+   :'<p class="empty">No verses yet. Tap “Add verses” to pick a book, chapter and verses.</p>');
+}
+$("#plBack").onclick=()=>{plView=null;drawPL()};
+$("#plBody").onclick=async e=>{
+  const t=e.target.closest("button,[data-open]");if(!t||t.disabled)return;const D=t.dataset,p=PL.find(x=>x.id===plView);
+  if(D.play)return playPL(D.play,0);
+  if(D.open){plView=D.open;drawPL();$("#plBody").scrollTop=0;return}
+  if(D.a==="new"){const n=await ask("New playlist","","e.g. Peace, Armor of God");if(n){const np={id:uid(),name:n,keys:[]};PL.push(np);savePL();plView=np.id;drawPL()}return}
+  if(!p)return;
+  if(D.a==="play")playPL(p.id,0);
+  else if(D.a==="shuffle")playPL(p.id,0,true);
+  else if(D.a==="practice"){if(!S.mem){S.mem=1;saveS()}playPL(p.id,0)}
+  else if(D.a==="add")openPicker("add");
+  else if(D.a==="rename"){const n=await ask("Rename playlist",p.name);if(n){p.name=n;savePL();drawPL()}}
+  else if(D.a==="del"){if(await ask(`Delete “${p.name}”?`,null,"","Delete")){PL=PL.filter(x=>x!==p);savePL();plView=null;drawPL();if(feed.id===p.id)exitPL()}}
+  else if(D.go!=null)playPL(p.id,+D.go);
+  else if(D.up!=null){const j=+D.up;[p.keys[j-1],p.keys[j]]=[p.keys[j],p.keys[j-1]];savePL();drawPL()}
+  else if(D.dn!=null){const j=+D.dn;[p.keys[j+1],p.keys[j]]=[p.keys[j],p.keys[j+1]];savePL();drawPL()}
+  else if(D.rm!=null){p.keys.splice(+D.rm,1);savePL();drawPL();chrome()}
+};
+function playPL(id,start,shuffle){
+  const p=PL.find(x=>x.id===id);let items=p.keys.map(idxOf).filter(i=>i>=0);
+  if(!items.length)return toast("This playlist is empty");
+  if(shuffle)for(let i=items.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[items[i],items[j]]=[items[j],items[i]]}
+  feed={kind:"list",id,title:p.name,items};closeAll();jump(shuffle?0:start);
+}
+function exitPL(){feed={kind:"bible"};const i=idxOf(store.get("pos",""));jump(i<0?0:i)}
+$("#exitpl").onclick=exitPL;
+
+/* ---------- picker ---------- */
+let pk={};
+function openPicker(mode){
+  const g=gAt(cur);pk={mode,open:mode==="go"?vb[g]:null,book:null,chap:null,sel:new Set()};
+  $("#pkQ").value="";drawPicker();openSheet("#picker");
+  if(pk.open!=null)requestAnimationFrame(()=>{const el=$("#pkBody .bk.open");if(el)el.scrollIntoView({block:"start"})});
+}
+function drawPicker(){
+  const body=$("#pkBody"),g=gAt(cur);
+  $("#pkBack").hidden=pk.chap==null;$("#pkSearch").hidden=pk.chap!=null;
+  if(pk.chap==null){
+    $("#pkTitle").textContent=pk.mode==="add"?"Add verses":"Books";
+    const q=$("#pkQ").value.trim().toLowerCase(),f=b=>!q||BOOKS[b].toLowerCase().replace(/\s/g,"").includes(q.replace(/\s/g,""));
+    const row=b=>`<div class="bk${pk.open===b?" open":""}"><button class="bkn" data-b="${b}">${BOOKS[b]}<span class="mute">${chLen[b].length}</span></button>${pk.open===b?`<div class="grid">${chLen[b].map((_,c)=>`<button data-c="${c}"${feed.kind==="bible"&&vb[g]===b&&vc[g]===c?' class="here"':""}>${c+1}</button>`).join("")}</div>`:""}</div>`;
+    const ot=[...Array(39).keys()].filter(f),nt=[...Array(27).keys()].map(i=>i+39).filter(f);
+    body.innerHTML=(ot.length?"<h3>Old Testament</h3>"+ot.map(row).join(""):"")+(nt.length?"<h3>New Testament</h3>"+nt.map(row).join(""):"")+(ot.length+nt.length?"":'<p class="empty">No book matches.</p>');
+  }else{
+    const b=pk.book,c=pk.chap,n=chLen[b][c],add=pk.mode==="add";
+    $("#pkTitle").textContent=`${BOOKS[b]} ${c+1}`;
+    body.innerHTML=(add?`<div class="hint"><span>Tap verses to select them</span><button class="link" data-all="1">${pk.sel.size===n?"Clear":"Select all"}</button></div>`:'<div class="hint"><span>Choose a verse</span></div>')+
+      `<div class="grid">${Array.from({length:n},(_,v)=>`<button data-v="${v}"${pk.sel.has(v)?' class="sel"':feed.kind==="bible"&&!add&&vb[g]===b&&vc[g]===c&&vv[g]===v?' class="here"':""}>${v+1}</button>`).join("")}</div>`+
+      (add?`<div class="stick"><button class="btn wide" id="pkAdd"${pk.sel.size?"":" disabled"}>${pk.sel.size?`Add ${pk.sel.size} verse${pk.sel.size==1?"":"s"}`:"Select verses"}</button></div>`:"");
+  }
+}
+$("#pkQ").oninput=()=>{const q=$("#pkQ").value.trim().toLowerCase().replace(/\s/g,"");
+  const m=BOOKS.map((n,i)=>i).filter(i=>BOOKS[i].toLowerCase().replace(/\s/g,"").includes(q)),
+    exact=m.find(i=>BOOKS[i].toLowerCase().replace(/\s/g,"")===q),pre=m.filter(i=>BOOKS[i].toLowerCase().startsWith(q));
+  pk.open=!q?pk.open:m.length===1?m[0]:exact!=null?exact:pre.length===1?pre[0]:pk.open;drawPicker()};
+$("#pkBack").onclick=()=>{pk.chap=null;pk.sel=new Set();drawPicker();requestAnimationFrame(()=>{const el=$("#pkBody .bk.open");if(el)el.scrollIntoView({block:"start"})})};
+$("#pkBody").onclick=e=>{
+  const t=e.target.closest("button");if(!t||t.disabled)return;const D=t.dataset;
+  if(D.b!=null){const b=+D.b;pk.open=pk.open===b?null:b;drawPicker();
+    if(pk.open!=null){const el=$("#pkBody .bk.open");if(el)el.scrollIntoView({block:"nearest"})}}
+  else if(D.c!=null){pk.book=pk.open;pk.chap=+D.c;pk.sel=new Set();drawPicker();$("#pkBody").scrollTop=0}
+  else if(D.v!=null){const v=+D.v;
+    if(pk.mode==="go"){feed={kind:"bible"};closeAll();jump(chStart[pk.book][pk.chap]+v)}
+    else{pk.sel.has(v)?pk.sel.delete(v):pk.sel.add(v);const st=$("#pkBody").scrollTop;drawPicker();$("#pkBody").scrollTop=st}}
+  else if(D.all){const n=chLen[pk.book][pk.chap];pk.sel=pk.sel.size===n?new Set():new Set([...Array(n).keys()]);drawPicker()}
+  else if(t.id==="pkAdd"){const p=PL.find(x=>x.id===plView);if(!p)return;
+    const add=[...pk.sel].sort((a,b)=>a-b).map(v=>`${pk.book+1}.${pk.chap+1}.${v+1}`).filter(k=>!p.keys.includes(k));
+    p.keys.push(...add);savePL();closeSheet("#picker");drawPL();toast(`Added ${add.length} to ${p.name}`)}
+};
+
+/* ---------- sheets, dialog, toast ---------- */
+const openS=[];
+function syncScrim(){const halves=openS.filter(s=>$(s).classList.contains("half"));const sc=$("#scrim");
+  sc.classList.toggle("on",halves.length>0);if(halves.length)sc.style.zIndex=+$(halves[halves.length-1]).style.zIndex-1}
+function openSheet(s){const el=$(s);if(!openS.includes(s))openS.push(s);el.style.zIndex=20+openS.length*2;el.classList.add("open");el.setAttribute("aria-hidden","false");syncScrim()}
+function closeSheet(s){const el=$(s);el.classList.remove("open");el.setAttribute("aria-hidden","true");const i=openS.indexOf(s);if(i>=0)openS.splice(i,1);
+  if(document.activeElement&&el.contains(document.activeElement))document.activeElement.blur();syncScrim()}
+function closeAll(){[...openS].forEach(closeSheet)}
+document.addEventListener("click",e=>{const c=e.target.closest("[data-close]");if(c)closeSheet(c.dataset.close)});
+$("#scrim").onclick=()=>{const h=openS.filter(s=>$(s).classList.contains("half")).pop();if(h)closeSheet(h)};
+let dlgDone=()=>{};
+function ask(title,val,ph,okLabel){return new Promise(r=>{
+  const inp=$("#dlgI"),confirm=val===null;$("#dlgT").textContent=title;inp.hidden=confirm;inp.value=val||"";inp.placeholder=ph||"";
+  $("#dlgOk").textContent=okLabel||"Save";$("#dlg").classList.add("on");if(!confirm)setTimeout(()=>inp.focus(),60);
+  dlgDone=v=>{$("#dlg").classList.remove("on");inp.blur();dlgDone=()=>{};r(v)};
+  $("#dlgF").onsubmit=e=>{e.preventDefault();dlgDone(confirm?true:(inp.value.trim()||null))};
+})}
+$("#dlgC").onclick=()=>dlgDone(null);
+let toastT;function toast(m,ms){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),ms||1800)}
+
+/* ---------- settings ---------- */
+const mq=matchMedia("(prefers-color-scheme: light)");
+function saveS(){store.set("settings",S);applyS()}
+function applyS(){
+  const th=S.theme==="auto"?(mq.matches?"light":"dark"):S.theme;
+  document.documentElement.dataset.theme=th;
+  $('meta[name="theme-color"]').content=th==="light"?"#f6f0e4":"#14110f";
+  document.documentElement.style.setProperty("--vfont",S.font==="sans"?"var(--sans)":"var(--serif)");
+  document.querySelectorAll(".seg").forEach(sg=>sg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",String(S[sg.dataset.set])===b.dataset.v)));
+  $("#scale").value=S.scale;$("#scaleLbl").textContent=Math.round(S.scale*100)+"%";
+  const demo="In the beginning God created the heaven and the earth.";
+  $("#demo").innerHTML=S.bio==="off"?esc(demo):bionic(demo);$("#demo").className="demo vt"+(S.bio==="off"?"":" bio");
+  if(TOTAL)render();
+}
+mq.addEventListener&&mq.addEventListener("change",applyS);
+document.querySelectorAll(".seg").forEach(sg=>sg.onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  const k=sg.dataset.set;S[k]=k==="mem"?+b.dataset.v:b.dataset.v;peek=-1;saveS()});
+$("#scale").oninput=e=>{S.scale=+e.target.value;saveS()};
+$("#bSet").onclick=()=>openSheet("#settings");
+$("#bPls").onclick=()=>openPlaylists(feed.kind==="list"?null:null);
+$("#refbtn").onclick=()=>{if(feed.kind==="list")openPlaylists(feed.id);else openPicker("go")};
+$("#bHeart").onclick=toggleFav;
+$("#bAdd").onclick=openAddTo;
+$("#bMem").onclick=()=>{S.mem=(S.mem+1)%3;peek=-1;saveS();toast(["Memorize off","Memorize: first letters","Memorize: blanks · tap to peek"][S.mem])};
+$("#bShare").onclick=async()=>{const g=gAt(cur),s=`“${text[g]}” — ${refOf(g)} (KJV)`;
+  try{if(navigator.share){await navigator.share({text:s});return}await navigator.clipboard.writeText(s);toast("Verse copied")}
+  catch(e){if(e.name!=="AbortError")toast("Couldn’t share this verse")}};
+$("#expBtn").onclick=async()=>{
+  const json=JSON.stringify({app:"verse-focus",version:1,exported:new Date().toLocaleString(),playlists:PL},null,1);
+  const name="verse-focus-playlists.json",blob=new Blob([json],{type:"application/json"});
+  try{const f=new File([blob],name,{type:"application/json"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast("Playlists exported");
+};
+$("#impBtn").onclick=()=>$("#impF").click();
+$("#impF").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const d=JSON.parse(await f.text()),list=Array.isArray(d)?d:d.playlists;if(!Array.isArray(list))throw 0;
+    let added=0,merged=0;
+    for(const p of list){if(!p||!Array.isArray(p.keys))continue;
+      const ex=PL.find(x=>x.id===p.id)||(p.fav&&PL.find(x=>x.fav));
+      if(ex){p.keys.forEach(k=>{if(!ex.keys.includes(k))ex.keys.push(String(k))});merged++}
+      else{PL.push({id:String(p.id||uid()),name:String(p.name||"Imported"),fav:!!p.fav,keys:p.keys.map(String)});added++}}
+    savePL();chrome();toast(`Imported: ${added} new, ${merged} merged`);
+  }catch(_){toast("That file isn’t a playlist backup")}
+};
+
+/* ---------- start ---------- */
+applyS();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+async function start(){
+  $("#lretry").hidden=true;$("#lmsg").textContent="Opening the King James Bible…";
+  if(!await load()){$("#lmsg").textContent="Couldn’t download the Bible text. Check your connection, then try again. After the first download it works offline.";$("#lretry").hidden=false;return}
+  const i=idxOf(store.get("pos",""));cur=i<0?0:i;
+  $("#loading").hidden=true;$("#rail").hidden=false;$("#foot").hidden=false;H=feedEl.clientHeight;render();
+  if(!store.get("seen",0)){toast("Swipe up for the next verse",3200);store.set("seen",1)}
+}
+$("#lretry").onclick=start;
+start();
+}
+</script>
+</body>
+</html>
