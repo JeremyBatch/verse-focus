@@ -547,12 +547,14 @@ $("#impBtn").onclick=()=>$("#impF").click();
 $("#impF").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const d=JSON.parse(await f.text()),list=Array.isArray(d)?d:d.playlists;if(!Array.isArray(list))throw 0;
-    let added=0,merged=0;
+    let added=0,merged=0,verses=0;const nm=s=>String(s||"").trim().toLowerCase();
     for(const p of list){if(!p||!Array.isArray(p.keys))continue;
-      const ex=PL.find(x=>x.id===p.id)||(p.fav&&PL.find(x=>x.fav));
-      if(ex){p.keys.forEach(k=>{if(!ex.keys.includes(k))ex.keys.push(String(k))});merged++}
-      else{PL.push({id:String(p.id||uid()),name:String(p.name||"Imported"),fav:!!p.fav,keys:p.keys.map(String)});added++}}
-    savePL();chrome();toast(`Imported: ${added} new, ${merged} merged`);
+      const keys=p.keys.map(String).filter(k=>idxOf(k)>=0);
+      const ex=PL.find(x=>p.id&&x.id===p.id)||(p.fav&&PL.find(x=>x.fav))||PL.find(x=>!x.fav&&!p.fav&&nm(x.name)===nm(p.name));
+      if(ex){keys.forEach(k=>{if(!ex.keys.includes(k)){ex.keys.push(k);verses++}});merged++}
+      else{PL.push({id:String(p.id||uid()),name:String(p.name||"Imported"),fav:!!p.fav,keys:[...new Set(keys)]});added++;verses+=new Set(keys).size}}
+    savePL();chrome();if(openS.includes("#pls"))drawPL();
+    toast(`Imported ${verses} verse${verses==1?"":"s"} · ${added} new, ${merged} updated`,2600);
   }catch(_){toast("That file isn’t a playlist backup")}
 };
 
